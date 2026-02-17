@@ -4,7 +4,7 @@ import time
 
 import RPi.GPIO as GPIO
 
-beep_pin = 4
+beep_pin = 16
 
 info_notes = [
     (500, 0.03),

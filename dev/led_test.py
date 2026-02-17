@@ -5,9 +5,11 @@ import time
 
 import RPi.GPIO as GPIO
 
+led_pin_default = 20
+
 
 class LEDBlinker(threading.Thread):
-    def __init__(self, *, led_pin=3):
+    def __init__(self, *, led_pin=led_pin_default):
         super().__init__()
         self.led_pin = led_pin
         self.stop_event = threading.Event()
@@ -30,7 +32,7 @@ def main():
 
     GPIO.setmode(GPIO.BCM)
 
-    led = LEDBlinker(led_pin=3)
+    led = LEDBlinker()
     led.start()
     for _ in range(4):
         print('LED Blinking...', flush=True)

@@ -1,4 +1,6 @@
 import os
+import re
+import subprocess
 
 import dotenv
 from fabric.api import cd, env, lcd, local, prefix, put, run, sudo
@@ -9,7 +11,29 @@ dotenv.load_dotenv()
 local_project_root = os.path.dirname(__file__)
 remote_project_root = '/opt/usb-storage-formatter'
 
-env.hosts = [os.environ['DEPLOY_TARGET_HOSTNAME']]
+
+def resolve_mdns_hostname(hostname):
+    """Resolve .local mDNS hostname to IPv4 via macOS dscacheutil.
+    Homebrew Python doesn't link against macOS mDNS resolver,
+    so socket.getaddrinfo() fails for .local hostnames."""
+    if not hostname.endswith('.local'):
+        return hostname
+    result = subprocess.run(
+        ['dscacheutil', '-q', 'host', '-a', 'name', hostname],
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    for line in result.stdout.splitlines():
+        m = re.match(r'ip_address:\s+(\d+\.\d+\.\d+\.\d+)', line)
+        if m:
+            return m.group(1)
+    return hostname
+
+
+_hostname = os.environ['DEPLOY_TARGET_HOSTNAME']
+_resolved = resolve_mdns_hostname(_hostname)
+env.hosts = [_resolved]
 env.user = os.environ['DEPLOY_TARGET_USERNAME']
 
 deploy_files = [
@@ -44,15 +68,6 @@ def ssh():
     local(f'ssh {env.user}@{env.hosts[0]}')
 
 
-def dev():
-    # test_script_name = 'beep_test.py'
-    test_script_name = 'led_test.py'
-    with lcd(local_project_root):
-        with cd(remote_project_root):
-            put(f'dev/{test_script_name}', test_script_name, mode='0755')
-            run(f'./{test_script_name}')
-
-
 def ui_test():
     with lcd(local_project_root):
         with cd(remote_project_root):
@@ -62,6 +77,14 @@ def ui_test():
             ]:
                 put(file, os.path.basename(file), mode='0755')
             run(f'set -a && source .env && set +a && ./user_interfaces.py')
+
+
+def led_test():
+    test_script_name = 'led_test.py'
+    with lcd(local_project_root):
+        with cd(remote_project_root):
+            put(f'dev/{test_script_name}', test_script_name, mode='0755')
+            run(f'./{test_script_name}')
 
 
 def power_on_beep_test():

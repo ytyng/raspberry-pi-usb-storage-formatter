@@ -16,10 +16,10 @@ Create `.env` file in your project root.
 
 ```text
 DEPLOY_TARGET_USERNAME=pi
-DEPLOY_TARGET_HOSTNAME=my-raspberry-pi-hostname.local
+DEPLOY_TARGET_HOSTNAME=usb-formatter.local
 
-LED_PIN=3
-BEEP_PIN=4
+LED_PIN=20
+BEEP_PIN=16
 ```
 
 DEPLOY_TARGET_HOSTNAME: Your raspberry pi host name (on avahi daemon) or ip address.
